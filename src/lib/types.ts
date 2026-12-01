@@ -22,6 +22,7 @@ export type NeedStatus = "pendiente" | "comprado" | "descartado";
 export type NeedPriority = "baja" | "media" | "alta";
 export type TaskStatus = "pendiente" | "en_proceso" | "en_obs" | "finalizado";
 export type TaskPriority = "alta" | "media" | "baja";
+export type InventoryMovementType = "entrada" | "venta" | "uso_interno" | "vencimiento";
 
 export interface Organization {
   id: string;
@@ -159,6 +160,44 @@ export interface Task {
   created_by: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface InventoryCategory {
+  id: string;
+  organization_id: string;
+  name: string;
+  created_at: string;
+}
+
+export interface InventoryItem {
+  id: string;
+  organization_id: string;
+  property_id: string;
+  category_id: string | null;
+  name: string;
+  unit: string;
+  cost_price: number | null;
+  sale_price: number | null;
+  min_stock: number | null;
+  notes: string | null;
+  is_active: boolean;
+  discontinued_at: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface InventoryMovement {
+  id: string;
+  organization_id: string;
+  item_id: string;
+  movement_type: InventoryMovementType;
+  quantity: number;
+  unit_cost: number | null;
+  date: string;
+  notes: string | null;
+  created_by: string | null;
+  created_at: string;
 }
 
 export interface Asset {
@@ -347,6 +386,9 @@ export interface Database {
       ical_feeds: TableDef<IcalFeed>;
       needs: TableDef<Need>;
       tasks: TableDef<Task>;
+      inventory_categories: TableDef<InventoryCategory>;
+      inventory_items: TableDef<InventoryItem>;
+      inventory_movements: TableDef<InventoryMovement>;
       assets: TableDef<Asset>;
     };
   };

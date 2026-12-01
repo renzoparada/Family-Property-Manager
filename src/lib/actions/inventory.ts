@@ -1,0 +1,141 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { requireWriteContext, parseAmount, str, safeAction, type ActionResult } from "@/lib/actions/util";
+import type { InventoryMovementType } from "@/lib/types";
+
+export async function createInventoryCategory(name: string) {
+  const { supabase, orgId } = await requireWriteContext();
+  const { data, error } = await supabase
+    .from("inventory_categories")
+    .insert({ organization_id: orgId, name: name.trim() })
+    .select()
+    .single();
+  if (error) throw new Error(error.message);
+  revalidatePath("/inventory");
+  return data;
+}
+
+export async function createInventoryItem(formData: FormData): Promise<ActionResult> {
+  return safeAction(async () => {
+    const { supabase, orgId, userId } = await requireWriteContext();
+
+    const propertyId = str(formData.get("property_id"));
+    const name = str(formData.get("name"));
+    if (!propertyId || !name) throw new Error("Completa la propiedad y el nombre.");
+
+    const costRaw = str(formData.get("cost_price"));
+    const saleRaw = str(formData.get("sale_price"));
+    const minStockRaw = str(formData.get("min_stock"));
+
+    const { error } = await supabase.from("inventory_items").insert({
+      organization_id: orgId,
+      property_id: propertyId,
+      category_id: str(formData.get("category_id")),
+      name,
+      unit: str(formData.get("unit")) ?? "unidad",
+      cost_price: costRaw ? Number(costRaw) : null,
+      sale_price: saleRaw ? Number(saleRaw) : null,
+      min_stock: minStockRaw ? Number(minStockRaw) : null,
+      notes: str(formData.get("notes")),
+      created_by: userId,
+    });
+    if (error) throw new Error(error.message);
+
+    revalidatePath("/inventory");
+    return { error: null };
+  });
+}
+
+export async function updateInventoryItem(itemId: string, formData: FormData): Promise<ActionResult> {
+  return safeAction(async () => {
+    const { supabase } = await requireWriteContext();
+
+    const propertyId = str(formData.get("property_id"));
+    const name = str(formData.get("name"));
+    if (!propertyId || !name) throw new Error("Completa la propiedad y el nombre.");
+
+    const costRaw = str(formData.get("cost_price"));
+    const saleRaw = str(formData.get("sale_price"));
+    const minStockRaw = str(formData.get("min_stock"));
+
+    const { error } = await supabase
+      .from("inventory_items")
+      .update({
+        property_id: propertyId,
+        category_id: str(formData.get("category_id")),
+        name,
+        unit: str(formData.get("unit")) ?? "unidad",
+        cost_price: costRaw ? Number(costRaw) : null,
+        sale_price: saleRaw ? Number(saleRaw) : null,
+        min_stock: minStockRaw ? Number(minStockRaw) : null,
+        notes: str(formData.get("notes")),
+      })
+      .eq("id", itemId);
+    if (error) throw new Error(error.message);
+
+    revalidatePath("/inventory");
+    return { error: null };
+  });
+}
+
+export async function setInventoryItemActive(itemId: string, active: boolean): Promise<ActionResult> {
+  return safeAction(async () => {
+    const { supabase } = await requireWriteContext();
+    const { error } = await supabase
+      .from("inventory_items")
+      .update({
+        is_active: active,
+        discontinued_at: active ? null : new Date().toISOString().slice(0, 10),
+      })
+      .eq("id", itemId);
+    if (error) throw new Error(error.message);
+    revalidatePath("/inventory");
+    return { error: null };
+  });
+}
+
+export async function deleteInventoryItem(itemId: string): Promise<ActionResult> {
+  return safeAction(async () => {
+    const { supabase } = await requireWriteContext();
+    const { error } = await supabase.from("inventory_items").delete().eq("id", itemId);
+    if (error) throw new Error(error.message);
+    revalidatePath("/inventory");
+    return { error: null };
+  });
+}
+
+export async function createInventoryMovement(itemId: string, formData: FormData): Promise<ActionResult> {
+  return safeAction(async () => {
+    const { supabase, orgId, userId } = await requireWriteContext();
+
+    const quantity = Math.abs(parseAmount(formData.get("quantity")));
+    if (quantity <= 0) throw new Error("La cantidad debe ser mayor a cero.");
+    const unitCostRaw = str(formData.get("unit_cost"));
+
+    const { error } = await supabase.from("inventory_movements").insert({
+      organization_id: orgId,
+      item_id: itemId,
+      movement_type: (str(formData.get("movement_type")) ?? "entrada") as InventoryMovementType,
+      quantity,
+      unit_cost: unitCostRaw ? Number(unitCostRaw) : null,
+      date: str(formData.get("date")) ?? new Date().toISOString().slice(0, 10),
+      notes: str(formData.get("notes")),
+      created_by: userId,
+    });
+    if (error) throw new Error(error.message);
+
+    revalidatePath("/inventory");
+    return { error: null };
+  });
+}
+
+export async function deleteInventoryMovement(movementId: string): Promise<ActionResult> {
+  return safeAction(async () => {
+    const { supabase } = await requireWriteContext();
+    const { error } = await supabase.from("inventory_movements").delete().eq("id", movementId);
+    if (error) throw new Error(error.message);
+    revalidatePath("/inventory");
+    return { error: null };
+  });
+}

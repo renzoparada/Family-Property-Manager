@@ -13,6 +13,7 @@ const NAV_ITEMS: { href: string; label: string; adminOnly?: boolean }[] = [
   { href: "/expenses", label: "Gastos" },
   { href: "/needs", label: "Necesidades" },
   { href: "/assets", label: "Activos fijos" },
+  { href: "/inventory", label: "Inventario" },
   { href: "/loans", label: "Préstamos" },
   { href: "/investments", label: "Inversiones y participación" },
   { href: "/accounts", label: "Caja y bancos" },
