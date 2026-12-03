@@ -10,7 +10,7 @@ const NAV_ITEMS: { href: string; label: string; adminOnly?: boolean }[] = [
   { href: "/properties", label: "Propiedades" },
   { href: "/reservations", label: "Reservas" },
   { href: "/operacion", label: "Operación" },
-  { href: "/inventory", label: "Inventario" },
+  { href: "/inventory", label: "Inventario Restaurante" },
   { href: "/inversion", label: "Inversión" },
   { href: "/needs", label: "Necesidades" },
   { href: "/assets", label: "Activos fijos" },

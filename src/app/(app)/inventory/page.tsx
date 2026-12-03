@@ -55,7 +55,7 @@ export default async function InventoryPage() {
   return (
     <div>
       <PageHeader
-        title="Inventario"
+        title="Inventario Restaurante"
         description="Insumos de alimentos y bebidas — stock, rotación, altas y bajas."
       />
       <InventoryClient
