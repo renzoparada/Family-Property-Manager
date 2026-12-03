@@ -3,24 +3,30 @@
 import { useState, useTransition } from "react";
 import { Modal } from "@/components/ui/modal";
 import { formatDate, formatLastSeen } from "@/lib/format";
-import { inviteMember, updateMemberRole, removeMember } from "@/lib/actions/members";
-import type { MemberRole, OrganizationMember } from "@/lib/types";
+import { inviteMember, updateMemberRole, removeMember, setMemberProperties } from "@/lib/actions/members";
+import type { MemberProperty, MemberRole, OrganizationMember, Property } from "@/lib/types";
 
 const ROLE_LABEL: Record<MemberRole, string> = {
   admin: "Administrador",
   socio: "Socio",
   contador: "Contador",
   invitado: "Invitado (solo lectura)",
+  supervisor: "Supervisor",
 };
 
 export function MembersClient({
   members,
+  properties,
+  memberProperties,
   currentUserId,
 }: {
   members: OrganizationMember[];
+  properties: Property[];
+  memberProperties: MemberProperty[];
   currentUserId: string;
 }) {
   const [inviting, setInviting] = useState(false);
+  const [assigningProperties, setAssigningProperties] = useState<OrganizationMember | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -58,6 +64,7 @@ export function MembersClient({
               <th>Correo</th>
               <th>WhatsApp</th>
               <th>Rol</th>
+              <th>Propiedades (Reportes)</th>
               <th>Desde</th>
               <th>Última actividad</th>
               <th></th>
@@ -84,6 +91,16 @@ export function MembersClient({
                       </option>
                     ))}
                   </select>
+                </td>
+                <td>
+                  {m.role === "admin" ? (
+                    <button className="btn-secondary !px-2 text-xs" onClick={() => setAssigningProperties(m)}>
+                      {memberProperties.filter((mp) => mp.member_id === m.id).length} asignada
+                      {memberProperties.filter((mp) => mp.member_id === m.id).length === 1 ? "" : "s"}
+                    </button>
+                  ) : (
+                    <span className="text-xs text-[var(--color-muted)]">—</span>
+                  )}
                 </td>
                 <td>{formatDate(m.created_at)}</td>
                 <td className="text-xs text-[var(--color-muted)]">
@@ -139,6 +156,78 @@ export function MembersClient({
           </form>
         </Modal>
       )}
+
+      {assigningProperties && (
+        <PropertyAssignmentModal
+          member={assigningProperties}
+          properties={properties}
+          assignedPropertyIds={memberProperties
+            .filter((mp) => mp.member_id === assigningProperties.id)
+            .map((mp) => mp.property_id)}
+          onClose={() => setAssigningProperties(null)}
+          onSubmit={(propertyIds) =>
+            runAction(
+              () => setMemberProperties(assigningProperties.id, propertyIds),
+              () => setAssigningProperties(null)
+            )
+          }
+          pending={pending}
+        />
+      )}
     </div>
+  );
+}
+
+function PropertyAssignmentModal({
+  member,
+  properties,
+  assignedPropertyIds,
+  onClose,
+  onSubmit,
+  pending,
+}: {
+  member: OrganizationMember;
+  properties: Property[];
+  assignedPropertyIds: string[];
+  onClose: () => void;
+  onSubmit: (propertyIds: string[]) => void;
+  pending: boolean;
+}) {
+  const [selected, setSelected] = useState<string[]>(assignedPropertyIds);
+
+  function toggle(propertyId: string) {
+    setSelected((prev) =>
+      prev.includes(propertyId) ? prev.filter((id) => id !== propertyId) : [...prev, propertyId]
+    );
+  }
+
+  return (
+    <Modal
+      title={`Propiedades asignadas — ${member.profile?.full_name || member.profile?.email || "Miembro"}`}
+      onClose={onClose}
+    >
+      <p className="mb-3 text-xs text-[var(--color-muted)]">
+        Este rol (Administrador) solo ve Reportes de las propiedades que marques aquí.
+      </p>
+      {properties.length === 0 ? (
+        <p className="text-sm text-[var(--color-muted)]">Todavía no hay propiedades creadas.</p>
+      ) : (
+        <div className="space-y-2">
+          {properties.map((p) => (
+            <label key={p.id} className="flex items-center gap-2 text-sm text-[var(--color-ink)]">
+              <input type="checkbox" checked={selected.includes(p.id)} onChange={() => toggle(p.id)} />
+              {p.name}
+            </label>
+          ))}
+        </div>
+      )}
+      <button
+        className="btn-primary mt-4 w-full"
+        disabled={pending}
+        onClick={() => onSubmit(selected)}
+      >
+        Guardar
+      </button>
+    </Modal>
   );
 }

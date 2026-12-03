@@ -6,6 +6,7 @@ import type { MemberRole, Organization } from "@/lib/types";
 export const ACTIVE_ORG_COOKIE = "fpm_org";
 
 export interface SessionMembership {
+  id: string;
   organization_id: string;
   role: MemberRole;
   initial_share_percentage: number;
@@ -18,6 +19,7 @@ export interface SessionContext {
   memberships: SessionMembership[];
   activeOrgId: string | null;
   activeRole: MemberRole | null;
+  activeMemberId: string | null;
 }
 
 /** Server-side session + active organization resolution. Returns null if unauthenticated. */
@@ -30,10 +32,11 @@ export async function getSessionContext(): Promise<SessionContext | null> {
 
   const { data: memberRows } = await supabase
     .from("organization_members")
-    .select("organization_id, role, initial_share_percentage, organization:organizations(*)")
+    .select("id, organization_id, role, initial_share_percentage, organization:organizations(*)")
     .eq("user_id", user.id);
 
   const memberships = (memberRows ?? []).map((m) => ({
+    id: m.id,
     organization_id: m.organization_id,
     role: m.role,
     initial_share_percentage: m.initial_share_percentage,
@@ -53,6 +56,7 @@ export async function getSessionContext(): Promise<SessionContext | null> {
     memberships,
     activeOrgId: active?.organization_id ?? null,
     activeRole: active?.role ?? null,
+    activeMemberId: active?.id ?? null,
   };
 }
 
@@ -60,6 +64,7 @@ export function canWrite(role: MemberRole | null) {
   return role === "admin" || role === "socio" || role === "contador";
 }
 
-export function isAdmin(role: MemberRole | null) {
-  return role === "admin";
+/** "socio" is the top role — organization ownership, member management, profit distribution. */
+export function isSocio(role: MemberRole | null) {
+  return role === "socio";
 }

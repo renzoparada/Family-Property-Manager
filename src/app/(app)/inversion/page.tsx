@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getSessionContext, canWrite, isAdmin } from "@/lib/session";
+import { getSessionContext, canWrite, isSocio } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
 import { InversionClient } from "@/components/inversion/inversion-client";
 import type {
@@ -77,7 +77,7 @@ export default async function InversionPage() {
         convertedExpenseIds={convertedExpenseIds}
         currency={org?.currency ?? "BOB"}
         canWrite={canWrite(session.activeRole)}
-        isAdmin={isAdmin(session.activeRole)}
+        isAdmin={isSocio(session.activeRole)}
       />
     </div>
   );

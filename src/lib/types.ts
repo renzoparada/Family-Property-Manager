@@ -2,7 +2,7 @@
 // If the schema drifts, regenerate with `supabase gen types typescript`
 // and replace this file — the shape (Database.public.Tables.*) is the same.
 
-export type MemberRole = "admin" | "socio" | "contador" | "invitado";
+export type MemberRole = "admin" | "socio" | "contador" | "invitado" | "supervisor";
 export type ReservationPlatform =
   | "airbnb"
   | "booking"
@@ -335,6 +335,13 @@ export interface ProfitDistributionLine {
   amount: number;
 }
 
+export interface MemberProperty {
+  id: string;
+  member_id: string;
+  property_id: string;
+  created_at: string;
+}
+
 export interface Attachment {
   id: string;
   organization_id: string;
@@ -394,6 +401,7 @@ export interface Database {
       inventory_items: TableDef<InventoryItem>;
       inventory_movements: TableDef<InventoryMovement>;
       assets: TableDef<Asset>;
+      member_properties: TableDef<MemberProperty>;
     };
   };
 }

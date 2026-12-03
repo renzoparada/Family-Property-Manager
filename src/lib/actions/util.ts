@@ -20,9 +20,10 @@ export async function requireWriteContext() {
   return { supabase, orgId: session.activeOrgId, userId: session.userId, role: session.activeRole };
 }
 
-export async function requireAdminContext() {
+/** "socio" is the top role now — member management, % de participación, distribución de utilidades. */
+export async function requireSocioContext() {
   const ctx = await requireWriteContext();
-  if (ctx.role !== "admin") throw new ActionError("Solo un administrador puede hacer esto.");
+  if (ctx.role !== "socio") throw new ActionError("Solo un socio puede hacer esto.");
   return ctx;
 }
 

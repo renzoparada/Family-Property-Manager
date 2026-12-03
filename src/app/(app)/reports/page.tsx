@@ -42,19 +42,48 @@ export default async function ReportsPage() {
     supabase.from("organizations").select("*").eq("id", orgId).single(),
   ]);
 
+  let visibleProperties = (properties ?? []) as Property[];
+  let visibleReservations = (reservations ?? []) as Reservation[];
+  let visibleExpenses = (expenses ?? []) as Expense[];
+  let visibleIncomes = (incomes ?? []) as Income[];
+  let visibleInvestments = (investments ?? []) as Investment[];
+  let visibleLoans = (loans ?? []) as Loan[];
+
+  // El rol "admin" solo ve Reportes de las propiedades en las que un
+  // socio lo haya agregado explícitamente (Miembros → Propiedades
+  // asignadas), y no la exposición financiera de otros socios.
+  const isRestrictedAdmin = session.activeRole === "admin";
+  if (isRestrictedAdmin) {
+    const { data: assignments } = session.activeMemberId
+      ? await supabase
+          .from("member_properties")
+          .select("property_id")
+          .eq("member_id", session.activeMemberId)
+      : { data: [] as { property_id: string }[] };
+    const allowedPropertyIds = new Set((assignments ?? []).map((a) => a.property_id));
+
+    visibleProperties = visibleProperties.filter((p) => allowedPropertyIds.has(p.id));
+    visibleReservations = visibleReservations.filter((r) => allowedPropertyIds.has(r.property_id));
+    visibleExpenses = visibleExpenses.filter((e) => allowedPropertyIds.has(e.property_id));
+    visibleIncomes = visibleIncomes.filter((i) => allowedPropertyIds.has(i.property_id));
+    visibleInvestments = [];
+    visibleLoans = [];
+  }
+
   return (
     <div>
       <PageHeader title="Reportes" description="Analiza tu operación por propiedad, categoría, persona y plataforma." />
       <ReportsClient
-        reservations={(reservations ?? []) as Reservation[]}
-        expenses={(expenses ?? []) as Expense[]}
-        incomes={(incomes ?? []) as Income[]}
-        investments={(investments ?? []) as Investment[]}
-        loans={(loans ?? []) as Loan[]}
-        properties={(properties ?? []) as Property[]}
+        reservations={visibleReservations}
+        expenses={visibleExpenses}
+        incomes={visibleIncomes}
+        investments={visibleInvestments}
+        loans={visibleLoans}
+        properties={visibleProperties}
         categories={(categories ?? []) as ExpenseCategory[]}
         members={(members ?? []) as unknown as OrganizationMember[]}
         currency={org?.currency ?? "BOB"}
+        canExport={!isRestrictedAdmin}
       />
     </div>
   );

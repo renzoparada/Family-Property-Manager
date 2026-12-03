@@ -32,6 +32,7 @@ export function ReportsClient({
   categories,
   members,
   currency,
+  canExport = true,
 }: {
   reservations: Reservation[];
   expenses: Expense[];
@@ -42,6 +43,7 @@ export function ReportsClient({
   categories: ExpenseCategory[];
   members: OrganizationMember[];
   currency: string;
+  canExport?: boolean;
 }) {
   const [range, setRange] = useState<"month" | "year" | "custom">("month");
   const [from, setFrom] = useState(startOfMonthISO());
@@ -209,17 +211,19 @@ export function ReportsClient({
             </option>
           ))}
         </select>
-        <div className="ml-auto flex gap-2">
-          <button className="btn-secondary text-xs" onClick={exportReservationsCSV}>
-            Exportar reservas CSV
-          </button>
-          <button className="btn-secondary text-xs" onClick={exportIncomesCSV}>
-            Exportar ingresos CSV
-          </button>
-          <button className="btn-secondary text-xs" onClick={exportExpensesCSV}>
-            Exportar gastos CSV
-          </button>
-        </div>
+        {canExport && (
+          <div className="ml-auto flex gap-2">
+            <button className="btn-secondary text-xs" onClick={exportReservationsCSV}>
+              Exportar reservas CSV
+            </button>
+            <button className="btn-secondary text-xs" onClick={exportIncomesCSV}>
+              Exportar ingresos CSV
+            </button>
+            <button className="btn-secondary text-xs" onClick={exportExpensesCSV}>
+              Exportar gastos CSV
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

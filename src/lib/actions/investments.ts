@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import {
   requireWriteContext,
-  requireAdminContext,
+  requireSocioContext,
   parseAmount,
   str,
   safeAction,
@@ -63,7 +63,7 @@ export async function createInvestment(formData: FormData): Promise<ActionResult
 
 export async function updateInitialShare(memberId: string, percentage: number): Promise<ActionResult> {
   return safeAction(async () => {
-    const { supabase } = await requireAdminContext();
+    const { supabase } = await requireSocioContext();
     const { error } = await supabase
       .from("organization_members")
       .update({ initial_share_percentage: percentage })

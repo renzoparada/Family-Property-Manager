@@ -4,6 +4,10 @@ import { NextResponse, type NextRequest } from "next/server";
 const PUBLIC_PATHS = ["/login", "/signup", "/auth/callback"];
 
 export async function updateSession(request: NextRequest) {
+  // Forwarded so the (app) layout can enforce per-role page access without
+  // needing its own middleware — Server Components can't read the current
+  // pathname any other way.
+  request.headers.set("x-pathname", request.nextUrl.pathname);
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
