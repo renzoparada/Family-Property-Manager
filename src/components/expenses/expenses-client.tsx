@@ -5,7 +5,7 @@ import { Modal } from "@/components/ui/modal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { AttachmentUploader } from "@/components/ui/attachment-uploader";
 import { AssetForm } from "@/components/assets/asset-form";
-import { formatCurrency, formatDate } from "@/lib/format";
+import { formatCurrency, formatDate, startOfMonthISO, endOfMonthISO, todayISO } from "@/lib/format";
 import { useAttachments } from "@/lib/use-attachments";
 import {
   createExpense,
@@ -42,6 +42,7 @@ export function ExpensesClient({
   convertedExpenseIds,
   currency,
   canWrite,
+  defaultExpenseType = "operativo",
 }: {
   expenses: Expense[];
   properties: Property[];
@@ -53,6 +54,7 @@ export function ExpensesClient({
   convertedExpenseIds: string[];
   currency: string;
   canWrite: boolean;
+  defaultExpenseType?: "operativo" | "inversion";
 }) {
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Expense | null>(null);
@@ -60,6 +62,8 @@ export function ExpensesClient({
   const [propertyFilter, setPropertyFilter] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
+  const [from, setFrom] = useState(startOfMonthISO());
+  const [to, setTo] = useState(endOfMonthISO());
   const [categoryList, setCategoryList] = useState(categories);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -71,10 +75,20 @@ export function ExpensesClient({
         (e) =>
           (!propertyFilter || e.property_id === propertyFilter) &&
           (!categoryFilter || e.category_id === categoryFilter) &&
-          (!typeFilter || e.expense_type === typeFilter)
+          (!typeFilter || e.expense_type === typeFilter) &&
+          (!from || e.date >= from) &&
+          (!to || e.date <= to)
       ),
-    [expenses, propertyFilter, categoryFilter, typeFilter]
+    [expenses, propertyFilter, categoryFilter, typeFilter, from, to]
   );
+
+  const dailyTotals = useMemo(() => {
+    const byDate = new Map<string, number>();
+    for (const e of filtered) byDate.set(e.date, (byDate.get(e.date) ?? 0) + Number(e.amount));
+    return Array.from(byDate.entries())
+      .map(([date, total]) => ({ date, total }))
+      .sort((a, b) => (a.date < b.date ? 1 : -1));
+  }, [filtered]);
 
   const operativeTotal = useMemo(
     () => expenses.filter((e) => e.expense_type === "operativo").reduce((s, e) => s + Number(e.amount), 0),
@@ -156,6 +170,28 @@ export function ExpensesClient({
           <option value="operativo">Solo operativo</option>
           <option value="inversion">Solo inversión</option>
         </select>
+        <input className="input !w-auto" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+        <input className="input !w-auto" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+        <button
+          type="button"
+          className="btn-secondary text-xs"
+          onClick={() => {
+            setFrom(todayISO());
+            setTo(todayISO());
+          }}
+        >
+          Hoy
+        </button>
+        <button
+          type="button"
+          className="btn-secondary text-xs"
+          onClick={() => {
+            setFrom(startOfMonthISO());
+            setTo(endOfMonthISO());
+          }}
+        >
+          Este mes
+        </button>
         <span className="ml-auto text-right text-sm text-[var(--color-muted)]">
           <span className="block">
             Total filtrado: <span className="font-semibold text-[var(--color-expense)]">{formatCurrency(total, currency)}</span>
@@ -247,6 +283,28 @@ export function ExpensesClient({
         </div>
       )}
 
+      {dailyTotals.length > 0 && (
+        <div className="card mt-4 overflow-x-auto p-4">
+          <h3 className="mb-3 text-sm font-semibold text-[var(--color-ink)]">Total por día</h3>
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Total del día</th>
+              </tr>
+            </thead>
+            <tbody>
+              {dailyTotals.map((d) => (
+                <tr key={d.date}>
+                  <td>{formatDate(d.date)}</td>
+                  <td className="text-[var(--color-expense)]">{formatCurrency(d.total, currency)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
       {creating && (
         <ExpenseForm
           title="Nuevo gasto"
@@ -255,6 +313,7 @@ export function ExpensesClient({
           accounts={accounts}
           categories={categoryList}
           members={members}
+          defaultExpenseType={defaultExpenseType}
           onAddCategory={async (name) => {
             const cat = await createExpenseCategory(name);
             if (cat) setCategoryList((prev) => [...prev, cat as ExpenseCategory]);
@@ -317,6 +376,7 @@ function ExpenseForm({
   categories,
   members,
   expense,
+  defaultExpenseType = "operativo",
   onAddCategory,
   onClose,
   onSubmit,
@@ -330,6 +390,7 @@ function ExpenseForm({
   categories: ExpenseCategory[];
   members: OrganizationMember[];
   expense?: Expense;
+  defaultExpenseType?: "operativo" | "inversion";
   onAddCategory: (name: string) => Promise<ExpenseCategory>;
   onClose: () => void;
   onSubmit: (fd: FormData) => void;
@@ -454,7 +515,7 @@ function ExpenseForm({
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="label">Tipo de gasto</label>
-            <select className="input" name="expense_type" defaultValue={expense?.expense_type ?? "operativo"}>
+            <select className="input" name="expense_type" defaultValue={expense?.expense_type ?? defaultExpenseType}>
               <option value="operativo">Operativo (día a día)</option>
               <option value="inversion">Inversión / mejora</option>
             </select>

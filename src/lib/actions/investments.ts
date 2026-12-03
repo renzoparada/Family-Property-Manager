@@ -54,7 +54,7 @@ export async function createInvestment(formData: FormData): Promise<ActionResult
       });
     }
 
-    revalidatePath("/investments");
+    revalidatePath("/inversion");
     revalidatePath("/dashboard");
     revalidatePath("/accounts");
     return { error: null };
@@ -69,7 +69,7 @@ export async function updateInitialShare(memberId: string, percentage: number): 
       .update({ initial_share_percentage: percentage })
       .eq("id", memberId);
     if (error) throw new Error(error.message);
-    revalidatePath("/investments");
+    revalidatePath("/inversion");
     revalidatePath("/members");
     return { error: null };
   });

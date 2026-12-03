@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { Modal } from "@/components/ui/modal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { AttachmentUploader } from "@/components/ui/attachment-uploader";
-import { formatCurrency, formatDate } from "@/lib/format";
+import { formatCurrency, formatDate, startOfMonthISO, endOfMonthISO, todayISO } from "@/lib/format";
 import { useAttachments } from "@/lib/use-attachments";
 import {
   createIncome,
@@ -55,6 +55,8 @@ export function IncomeClient({
   const [editing, setEditing] = useState<Income | null>(null);
   const [propertyFilter, setPropertyFilter] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
+  const [from, setFrom] = useState(startOfMonthISO());
+  const [to, setTo] = useState(endOfMonthISO());
   const [categoryList, setCategoryList] = useState(categories);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -64,12 +66,22 @@ export function IncomeClient({
       incomes.filter(
         (i) =>
           (!propertyFilter || i.property_id === propertyFilter) &&
-          (!categoryFilter || i.category_id === categoryFilter)
+          (!categoryFilter || i.category_id === categoryFilter) &&
+          (!from || i.date >= from) &&
+          (!to || i.date <= to)
       ),
-    [incomes, propertyFilter, categoryFilter]
+    [incomes, propertyFilter, categoryFilter, from, to]
   );
 
   const total = useMemo(() => filtered.reduce((s, i) => s + Number(i.amount), 0), [filtered]);
+
+  const dailyTotals = useMemo(() => {
+    const byDate = new Map<string, number>();
+    for (const i of filtered) byDate.set(i.date, (byDate.get(i.date) ?? 0) + Number(i.amount));
+    return Array.from(byDate.entries())
+      .map(([date, total]) => ({ date, total }))
+      .sort((a, b) => (a.date < b.date ? 1 : -1));
+  }, [filtered]);
 
   function runAction(fn: () => Promise<{ error: string | null }>, onDone?: () => void) {
     setError(null);
@@ -135,6 +147,28 @@ export function IncomeClient({
             </option>
           ))}
         </select>
+        <input className="input !w-auto" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+        <input className="input !w-auto" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+        <button
+          type="button"
+          className="btn-secondary text-xs"
+          onClick={() => {
+            setFrom(todayISO());
+            setTo(todayISO());
+          }}
+        >
+          Hoy
+        </button>
+        <button
+          type="button"
+          className="btn-secondary text-xs"
+          onClick={() => {
+            setFrom(startOfMonthISO());
+            setTo(endOfMonthISO());
+          }}
+        >
+          Este mes
+        </button>
         <span className="ml-auto text-sm text-[var(--color-muted)]">
           Total: <span className="font-semibold text-[var(--color-income)]">{formatCurrency(total, currency)}</span>
         </span>
@@ -188,6 +222,28 @@ export function IncomeClient({
                       </button>
                     )}
                   </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {dailyTotals.length > 0 && (
+        <div className="card mt-4 overflow-x-auto p-4">
+          <h3 className="mb-3 text-sm font-semibold text-[var(--color-ink)]">Total por día</h3>
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Total del día</th>
+              </tr>
+            </thead>
+            <tbody>
+              {dailyTotals.map((d) => (
+                <tr key={d.date}>
+                  <td>{formatDate(d.date)}</td>
+                  <td className="text-[var(--color-income)]">{formatCurrency(d.total, currency)}</td>
                 </tr>
               ))}
             </tbody>

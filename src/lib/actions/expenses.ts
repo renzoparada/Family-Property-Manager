@@ -44,7 +44,8 @@ export async function createExpenseCategory(name: string) {
     .select()
     .single();
   if (error) throw new Error(error.message);
-  revalidatePath("/expenses");
+  revalidatePath("/operacion");
+  revalidatePath("/inversion");
   return data;
 }
 
@@ -83,7 +84,8 @@ export async function createExpense(formData: FormData): Promise<CreateExpenseRe
 
     await syncTransaction(supabase, orgId, userId, data.id, accountId, amount, date, description);
 
-    revalidatePath("/expenses");
+    revalidatePath("/operacion");
+    revalidatePath("/inversion");
     revalidatePath("/dashboard");
     revalidatePath("/accounts");
     return { error: null, data: data as Expense };
@@ -122,7 +124,8 @@ export async function updateExpense(expenseId: string, formData: FormData): Prom
 
     await syncTransaction(supabase, orgId, userId, expenseId, accountId, amount, date, description);
 
-    revalidatePath("/expenses");
+    revalidatePath("/operacion");
+    revalidatePath("/inversion");
     revalidatePath("/dashboard");
     revalidatePath("/accounts");
     return { error: null };
@@ -135,7 +138,8 @@ export async function deleteExpense(expenseId: string): Promise<ActionResult> {
     await supabase.from("transactions").delete().eq("source_type", "expense").eq("source_id", expenseId);
     const { error } = await supabase.from("expenses").delete().eq("id", expenseId);
     if (error) throw new Error(error.message);
-    revalidatePath("/expenses");
+    revalidatePath("/operacion");
+    revalidatePath("/inversion");
     revalidatePath("/dashboard");
     revalidatePath("/accounts");
     return { error: null };

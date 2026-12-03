@@ -38,7 +38,8 @@ export async function createAsset(formData: FormData): Promise<ActionResult> {
 
     revalidatePath("/assets");
     revalidatePath("/needs");
-    revalidatePath("/expenses");
+    revalidatePath("/operacion");
+    revalidatePath("/inversion");
     return { error: null };
   });
 }

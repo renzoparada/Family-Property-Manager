@@ -44,7 +44,7 @@ export async function createIncomeCategory(name: string) {
     .select()
     .single();
   if (error) throw new Error(error.message);
-  revalidatePath("/income");
+  revalidatePath("/operacion");
   return data;
 }
 
@@ -82,7 +82,7 @@ export async function createIncome(formData: FormData): Promise<CreateIncomeResu
 
     await syncTransaction(supabase, orgId, userId, data.id, accountId, amount, date, description);
 
-    revalidatePath("/income");
+    revalidatePath("/operacion");
     revalidatePath("/dashboard");
     revalidatePath("/accounts");
     return { error: null, data: data as Income };
@@ -120,7 +120,7 @@ export async function updateIncome(incomeId: string, formData: FormData): Promis
 
     await syncTransaction(supabase, orgId, userId, incomeId, accountId, amount, date, description);
 
-    revalidatePath("/income");
+    revalidatePath("/operacion");
     revalidatePath("/dashboard");
     revalidatePath("/accounts");
     return { error: null };
@@ -133,7 +133,7 @@ export async function deleteIncome(incomeId: string): Promise<ActionResult> {
     await supabase.from("transactions").delete().eq("source_type", "income").eq("source_id", incomeId);
     const { error } = await supabase.from("incomes").delete().eq("id", incomeId);
     if (error) throw new Error(error.message);
-    revalidatePath("/income");
+    revalidatePath("/operacion");
     revalidatePath("/dashboard");
     revalidatePath("/accounts");
     return { error: null };
