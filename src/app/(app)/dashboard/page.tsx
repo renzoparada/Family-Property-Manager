@@ -5,13 +5,30 @@ import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { CashflowChart, type CashflowPoint } from "@/components/charts/cashflow-chart";
 import { BalanceChart, type BalancePoint } from "@/components/charts/balance-chart";
+import { MonthPicker } from "@/components/dashboard/month-picker";
 import { formatCurrency, monthLabel, startOfMonthISO, endOfMonthISO, todayISO } from "@/lib/format";
 import type { Account, Expense, Income, Loan, LoanPayment, Reservation, Transaction } from "@/lib/types";
 
-export default async function DashboardPage() {
+function monthParam(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ month?: string }>;
+}) {
   const session = await getSessionContext();
   if (!session?.activeOrgId) redirect("/login");
   const orgId = session.activeOrgId;
+
+  const { month } = await searchParams;
+  const now = new Date();
+  const currentMonthParam = monthParam(now);
+  const refDate =
+    month && /^\d{4}-\d{2}$/.test(month) ? new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1) : now;
+  const refMonthParam = monthParam(refDate);
+  const isCurrentMonth = refMonthParam === currentMonthParam;
 
   const supabase = await createClient();
   const [
@@ -46,8 +63,8 @@ export default async function DashboardPage() {
   const allAccounts = (accounts ?? []) as Account[];
   const allTransactions = (transactions ?? []) as Transaction[];
 
-  const monthStart = startOfMonthISO();
-  const monthEnd = endOfMonthISO();
+  const monthStart = startOfMonthISO(refDate);
+  const monthEnd = endOfMonthISO(refDate);
   const today = todayISO();
 
   // "Ingresos" exists alongside Reservas because Reservas is shaped
@@ -106,11 +123,10 @@ export default async function DashboardPage() {
   const totalInvestment = investmentExpenses.reduce((s, e) => s + Number(e.amount), 0);
   const accumulatedProfit = totalIncome - totalExpenses;
 
-  // Cashflow for the last 6 months.
+  // Cashflow for the 6 months ending on the selected month.
   const cashflow: CashflowPoint[] = [];
-  const now = new Date();
   for (let i = 5; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const d = new Date(refDate.getFullYear(), refDate.getMonth() - i, 1);
     const start = new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10);
     const end = new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10);
     const ingresos =
@@ -151,15 +167,20 @@ export default async function DashboardPage() {
     }, 0);
   const operativeBalance = totalCashBalance - capitalBalance;
 
+  const selectedMonthLabel = monthLabel(refDate);
+
   return (
     <div>
-      <PageHeader title="Panel" description={org?.name ? `Resumen financiero de ${org.name}` : undefined} />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <PageHeader title="Panel" description={org?.name ? `Resumen financiero de ${org.name}` : undefined} />
+        <MonthPicker month={refMonthParam} label={selectedMonthLabel} isCurrent={isCurrentMonth} />
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Ingresos del mes" value={formatCurrency(monthIncome, currency)} accent="income" />
-        <StatCard label="Gastos del mes" value={formatCurrency(monthExpenses, currency)} accent="expense" />
+        <StatCard label={`Ingresos de ${selectedMonthLabel}`} value={formatCurrency(monthIncome, currency)} accent="income" />
+        <StatCard label={`Gastos de ${selectedMonthLabel}`} value={formatCurrency(monthExpenses, currency)} accent="expense" />
         <StatCard
-          label="Ganancia del mes"
+          label={`Ganancia de ${selectedMonthLabel}`}
           value={formatCurrency(monthProfit, currency)}
           accent={monthProfit >= 0 ? "income" : "expense"}
         />
@@ -172,7 +193,7 @@ export default async function DashboardPage() {
           accent={accumulatedProfit >= 0 ? "income" : "expense"}
         />
         <StatCard
-          label="Inversión en mejoras (mes)"
+          label={`Inversión en mejoras (${selectedMonthLabel})`}
           value={formatCurrency(monthInvestment, currency)}
         />
         <StatCard
