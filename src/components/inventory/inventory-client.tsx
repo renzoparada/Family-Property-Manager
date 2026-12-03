@@ -18,6 +18,7 @@ import type {
   InventoryItem,
   InventoryMovement,
   InventoryMovementType,
+  OrganizationMember,
   Property,
 } from "@/lib/types";
 
@@ -43,6 +44,7 @@ export function InventoryClient({
   movements,
   categories,
   properties,
+  members,
   currency,
   canWrite,
 }: {
@@ -50,6 +52,7 @@ export function InventoryClient({
   movements: InventoryMovement[];
   categories: InventoryCategory[];
   properties: Property[];
+  members: OrganizationMember[];
   currency: string;
   canWrite: boolean;
 }) {
@@ -399,6 +402,7 @@ export function InventoryClient({
                   <th>Tipo</th>
                   <th>Cantidad</th>
                   <th>Costo unit.</th>
+                  <th>Autorizó</th>
                   <th>Notas</th>
                   {canWrite && <th></th>}
                 </tr>
@@ -429,6 +433,13 @@ export function InventoryClient({
                         {m.quantity} {viewing.unit}
                       </td>
                       <td>{m.unit_cost != null ? formatCurrency(m.unit_cost, currency) : "—"}</td>
+                      <td>
+                        {m.authorized_by
+                          ? members.find((mem) => mem.user_id === m.authorized_by)?.profile?.full_name ??
+                            members.find((mem) => mem.user_id === m.authorized_by)?.profile?.email ??
+                            "—"
+                          : "—"}
+                      </td>
                       <td className="max-w-[160px] truncate">{m.notes}</td>
                       {canWrite && (
                         <td>
@@ -444,7 +455,7 @@ export function InventoryClient({
                   ))}
                 {movements.filter((m) => m.item_id === viewing.id).length === 0 && (
                   <tr>
-                    <td colSpan={canWrite ? 6 : 5} className="text-center text-[var(--color-muted)]">
+                    <td colSpan={canWrite ? 7 : 6} className="text-center text-[var(--color-muted)]">
                       Sin movimientos aún.
                     </td>
                   </tr>
@@ -456,51 +467,102 @@ export function InventoryClient({
       )}
 
       {addingMovement && (
-        <Modal title={`Nuevo movimiento — ${addingMovement.name}`} onClose={() => setAddingMovement(null)}>
-          <form
-            className="space-y-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              runAction(
-                () => createInventoryMovement(addingMovement.id, new FormData(e.currentTarget)),
-                () => setAddingMovement(null)
-              );
-            }}
-          >
-            <div>
-              <label className="label">Tipo</label>
-              <select className="input" name="movement_type" required defaultValue="entrada">
-                <option value="entrada">Entrada (compra / reposición)</option>
-                <option value="venta">Venta</option>
-                <option value="uso_interno">Uso interno (administrativo / comercial)</option>
-                <option value="vencimiento">Vencimiento</option>
-              </select>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="label">Fecha</label>
-                <input className="input" name="date" type="date" defaultValue={new Date().toISOString().slice(0, 10)} />
-              </div>
-              <div>
-                <label className="label">Cantidad ({addingMovement.unit})</label>
-                <input className="input" name="quantity" type="number" step="0.01" required />
-              </div>
-            </div>
-            <div>
-              <label className="label">Costo unitario (opcional, solo entradas)</label>
-              <input className="input" name="unit_cost" type="number" step="0.01" defaultValue={addingMovement.cost_price ?? ""} />
-            </div>
-            <div>
-              <label className="label">Notas</label>
-              <input className="input" name="notes" placeholder="Ej. compra en mercado, merma por vencimiento" />
-            </div>
-            <button className="btn-primary w-full" disabled={pending}>
-              Registrar
-            </button>
-          </form>
-        </Modal>
+        <MovementForm
+          item={addingMovement}
+          members={members}
+          pending={pending}
+          onClose={() => setAddingMovement(null)}
+          onSubmit={(fd) =>
+            runAction(
+              () => createInventoryMovement(addingMovement.id, fd),
+              () => setAddingMovement(null)
+            )
+          }
+        />
       )}
     </div>
+  );
+}
+
+function MovementForm({
+  item,
+  members,
+  pending,
+  onClose,
+  onSubmit,
+}: {
+  item: InventoryItem;
+  members: OrganizationMember[];
+  pending: boolean;
+  onClose: () => void;
+  onSubmit: (fd: FormData) => void;
+}) {
+  const [movementType, setMovementType] = useState<InventoryMovementType>("entrada");
+  const isBaja = movementType === "uso_interno" || movementType === "vencimiento";
+
+  return (
+    <Modal title={`Nuevo movimiento — ${item.name}`} onClose={onClose}>
+      <form
+        className="space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSubmit(new FormData(e.currentTarget));
+        }}
+      >
+        <div>
+          <label className="label">Tipo</label>
+          <select
+            className="input"
+            name="movement_type"
+            required
+            value={movementType}
+            onChange={(e) => setMovementType(e.target.value as InventoryMovementType)}
+          >
+            <option value="entrada">Entrada (compra / reposición)</option>
+            <option value="venta">Venta</option>
+            <option value="uso_interno">Uso interno (administrativo / comercial)</option>
+            <option value="vencimiento">Vencimiento</option>
+          </select>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="label">Fecha</label>
+            <input className="input" name="date" type="date" defaultValue={new Date().toISOString().slice(0, 10)} />
+          </div>
+          <div>
+            <label className="label">Cantidad ({item.unit})</label>
+            <input className="input" name="quantity" type="number" step="0.01" required />
+          </div>
+        </div>
+        <div>
+          <label className="label">Costo unitario (opcional, solo entradas)</label>
+          <input className="input" name="unit_cost" type="number" step="0.01" defaultValue={item.cost_price ?? ""} />
+        </div>
+        {isBaja && (
+          <div>
+            <label className="label">Autorizado por</label>
+            <select className="input" name="authorized_by" required={isBaja} defaultValue="">
+              <option value="">Selecciona quién autoriza esta baja</option>
+              {members.map((m) => (
+                <option key={m.user_id} value={m.user_id}>
+                  {m.profile?.full_name || m.profile?.email || "Miembro"}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-[var(--color-muted)]">
+              Toda baja por uso interno o vencimiento debe quedar trazada a quien la autorizó.
+            </p>
+          </div>
+        )}
+        <div>
+          <label className="label">Notas</label>
+          <input className="input" name="notes" placeholder="Ej. compra en mercado, merma por vencimiento" />
+        </div>
+        <button className="btn-primary w-full" disabled={pending}>
+          Registrar
+        </button>
+      </form>
+    </Modal>
   );
 }
 

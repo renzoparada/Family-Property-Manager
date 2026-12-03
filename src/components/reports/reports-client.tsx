@@ -95,10 +95,17 @@ export function ReportsClient({
     [incomes, effectiveFrom, effectiveTo, propertyFilter]
   );
 
+  // Gasto operativo (día a día) vs. de inversión/mejora (herramientas,
+  // reparaciones grandes, equipamiento): la Utilidad se calcula solo sobre
+  // lo operativo para que una compra de capital no la distorsione.
+  const filteredOperativeExpenses = filteredExpenses.filter((e) => e.expense_type !== "inversion");
+  const filteredImprovementExpenses = filteredExpenses.filter((e) => e.expense_type === "inversion");
+
   const totalIncome =
     filteredReservations.filter((r) => r.status === "pagado").reduce((s, r) => s + Number(r.net_amount), 0) +
     filteredIncomes.reduce((s, i) => s + Number(i.amount), 0);
-  const totalExpenses = filteredExpenses.reduce((s, e) => s + Number(e.amount), 0);
+  const totalExpenses = filteredOperativeExpenses.reduce((s, e) => s + Number(e.amount), 0);
+  const totalImprovements = filteredImprovementExpenses.reduce((s, e) => s + Number(e.amount), 0);
   const totalInvested = filteredInvestments.reduce((s, i) => s + Number(i.amount), 0);
   const profit = totalIncome - totalExpenses;
 
@@ -108,7 +115,9 @@ export function ReportsClient({
         .filter((r) => r.property_id === p.id && r.status === "pagado")
         .reduce((s, r) => s + Number(r.net_amount), 0) +
       filteredIncomes.filter((i) => i.property_id === p.id).reduce((s, i) => s + Number(i.amount), 0);
-    const cost = filteredExpenses.filter((e) => e.property_id === p.id).reduce((s, e) => s + Number(e.amount), 0);
+    const cost = filteredOperativeExpenses
+      .filter((e) => e.property_id === p.id)
+      .reduce((s, e) => s + Number(e.amount), 0);
     return { name: p.name, income, cost, profit: income - cost };
   });
 
@@ -215,9 +224,14 @@ export function ReportsClient({
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Ingresos" value={formatCurrency(totalIncome, currency)} accent="income" />
-        <StatCard label="Gastos" value={formatCurrency(totalExpenses, currency)} accent="expense" />
-        <StatCard label="Utilidad" value={formatCurrency(profit, currency)} accent={profit >= 0 ? "income" : "expense"} />
-        <StatCard label="Inversión" value={formatCurrency(totalInvested, currency)} accent="investment" />
+        <StatCard label="Gastos operativos" value={formatCurrency(totalExpenses, currency)} accent="expense" />
+        <StatCard
+          label="Utilidad (operativa)"
+          value={formatCurrency(profit, currency)}
+          accent={profit >= 0 ? "income" : "expense"}
+        />
+        <StatCard label="Gastos de mejora/inversión" value={formatCurrency(totalImprovements, currency)} accent="investment" />
+        <StatCard label="Aportes de capital (socios)" value={formatCurrency(totalInvested, currency)} accent="investment" />
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">

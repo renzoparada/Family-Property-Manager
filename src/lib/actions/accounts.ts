@@ -18,6 +18,7 @@ export async function createAccount(formData: FormData): Promise<ActionResult> {
       bank_name: str(formData.get("bank_name")),
       account_number: str(formData.get("account_number")),
       opening_balance: parseAmount(formData.get("opening_balance")),
+      is_capital: formData.get("is_capital") === "on",
     });
     if (error) throw new Error(error.message);
     revalidatePath("/accounts");

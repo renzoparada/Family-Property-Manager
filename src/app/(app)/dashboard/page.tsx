@@ -63,7 +63,18 @@ export default async function DashboardPage() {
       .filter((i) => i.date >= monthStart && i.date <= monthEnd)
       .reduce((s, i) => s + Number(i.amount), 0);
 
-  const monthExpenses = allExpenses
+  // Separamos gasto operativo (día a día) de inversión/mejora (herramientas,
+  // reparaciones grandes, equipamiento) para que "Ganancia" y "Utilidad
+  // acumulada" reflejen la rentabilidad real del negocio, sin que una
+  // compra de capital la distorsione.
+  const operativeExpenses = allExpenses.filter((e) => e.expense_type !== "inversion");
+  const investmentExpenses = allExpenses.filter((e) => e.expense_type === "inversion");
+
+  const monthExpenses = operativeExpenses
+    .filter((e) => e.date >= monthStart && e.date <= monthEnd)
+    .reduce((s, e) => s + Number(e.amount), 0);
+
+  const monthInvestment = investmentExpenses
     .filter((e) => e.date >= monthStart && e.date <= monthEnd)
     .reduce((s, e) => s + Number(e.amount), 0);
 
@@ -91,7 +102,8 @@ export default async function DashboardPage() {
       .filter((r) => r.status === "pagado")
       .reduce((s, r) => s + Number(r.net_amount), 0) +
     allIncomes.reduce((s, i) => s + Number(i.amount), 0);
-  const totalExpenses = allExpenses.reduce((s, e) => s + Number(e.amount), 0);
+  const totalExpenses = operativeExpenses.reduce((s, e) => s + Number(e.amount), 0);
+  const totalInvestment = investmentExpenses.reduce((s, e) => s + Number(e.amount), 0);
   const accumulatedProfit = totalIncome - totalExpenses;
 
   // Cashflow for the last 6 months.
@@ -108,7 +120,7 @@ export default async function DashboardPage() {
       allIncomes
         .filter((inc) => inc.date >= start && inc.date <= end)
         .reduce((s, inc) => s + Number(inc.amount), 0);
-    const gastos = allExpenses
+    const gastos = operativeExpenses
       .filter((e) => e.date >= start && e.date <= end)
       .reduce((s, e) => s + Number(e.amount), 0);
     cashflow.push({ month: monthLabel(d), ingresos, gastos });
@@ -129,6 +141,16 @@ export default async function DashboardPage() {
   // operating income.
   const totalCashBalance = balances.reduce((s, b) => s + b.balance, 0);
 
+  const capitalBalance = allAccounts
+    .filter((a) => a.is_capital)
+    .reduce((s, a) => {
+      const moved = allTransactions
+        .filter((t) => t.account_id === a.id)
+        .reduce((sum, t) => sum + Number(t.amount), 0);
+      return s + a.opening_balance + moved;
+    }, 0);
+  const operativeBalance = totalCashBalance - capitalBalance;
+
   return (
     <div>
       <PageHeader title="Panel" description={org?.name ? `Resumen financiero de ${org.name}` : undefined} />
@@ -145,14 +167,29 @@ export default async function DashboardPage() {
         <StatCard label="Dinero prestado por familiares" value={formatCurrency(loanBalance, currency)} accent="loan" />
         <StatCard label="Cuentas por cobrar (reservas pendientes)" value={formatCurrency(pendingReservationsAmount, currency)} />
         <StatCard
-          label="Utilidad acumulada"
+          label="Utilidad acumulada (operativa)"
           value={formatCurrency(accumulatedProfit, currency)}
           accent={accumulatedProfit >= 0 ? "income" : "expense"}
         />
         <StatCard
-          label="Saldo en caja y bancos"
-          value={formatCurrency(totalCashBalance, currency)}
+          label="Inversión en mejoras (mes)"
+          value={formatCurrency(monthInvestment, currency)}
         />
+        <StatCard
+          label="Inversión en mejoras (acumulada)"
+          value={formatCurrency(totalInvestment, currency)}
+        />
+        <StatCard
+          label="Saldo operativo (caja y bancos)"
+          value={formatCurrency(operativeBalance, currency)}
+        />
+        {capitalBalance !== 0 && (
+          <StatCard
+            label="Capital resguardado"
+            value={formatCurrency(capitalBalance, currency)}
+            accent="accent"
+          />
+        )}
         <StatCard label="Cuentas activas" value={String(allAccounts.length)} />
       </div>
 

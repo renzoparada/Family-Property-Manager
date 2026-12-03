@@ -18,6 +18,7 @@ export type PaymentMethod =
   | "tarjeta";
 export type AccountType = "caja" | "banco";
 export type LoanStatus = "pendiente" | "parcial" | "pagado";
+export type ExpenseType = "operativo" | "inversion";
 export type NeedStatus = "pendiente" | "comprado" | "descartado";
 export type NeedPriority = "baja" | "media" | "alta";
 export type TaskStatus = "pendiente" | "en_proceso" | "en_obs" | "finalizado";
@@ -76,6 +77,7 @@ export interface Account {
   account_number: string | null;
   opening_balance: number;
   is_active: boolean;
+  is_capital: boolean;
   created_at: string;
 }
 
@@ -196,6 +198,7 @@ export interface InventoryMovement {
   unit_cost: number | null;
   date: string;
   notes: string | null;
+  authorized_by: string | null;
   created_by: string | null;
   created_at: string;
 }
@@ -239,6 +242,7 @@ export interface Expense {
   paid_to: string | null;
   payment_method: PaymentMethod;
   account_id: string | null;
+  expense_type: ExpenseType;
   notes: string | null;
   created_by: string | null;
   created_at: string;

@@ -269,6 +269,7 @@ function IncomeForm({
   const [categoryId, setCategoryId] = useState(income?.category_id ?? "");
   const [attachments, setAttachments] = useAttachments("income", income?.id);
   const envsForProperty = environments.filter((e) => e.property_id === propertyId);
+  const spendableAccounts = accounts.filter((a) => !a.is_capital);
 
   async function handleNewCategory() {
     const name = window.prompt("Nombre de la nueva categoría");
@@ -394,10 +395,10 @@ function IncomeForm({
             <select
               className="input"
               name="account_id"
-              defaultValue={income?.account_id ?? (accounts.length === 1 ? accounts[0].id : "")}
+              defaultValue={income?.account_id ?? (spendableAccounts.length === 1 ? spendableAccounts[0].id : "")}
             >
               <option value="">— (no se acredita a ninguna cuenta)</option>
-              {accounts.map((a) => (
+              {spendableAccounts.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.name}
                 </option>

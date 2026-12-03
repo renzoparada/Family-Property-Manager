@@ -112,15 +112,21 @@ export async function createInventoryMovement(itemId: string, formData: FormData
     const quantity = Math.abs(parseAmount(formData.get("quantity")));
     if (quantity <= 0) throw new Error("La cantidad debe ser mayor a cero.");
     const unitCostRaw = str(formData.get("unit_cost"));
+    const movementType = (str(formData.get("movement_type")) ?? "entrada") as InventoryMovementType;
+    const authorizedBy = str(formData.get("authorized_by"));
+    if ((movementType === "uso_interno" || movementType === "vencimiento") && !authorizedBy) {
+      throw new Error("Toda baja (uso interno o vencimiento) debe indicar quién la autoriza.");
+    }
 
     const { error } = await supabase.from("inventory_movements").insert({
       organization_id: orgId,
       item_id: itemId,
-      movement_type: (str(formData.get("movement_type")) ?? "entrada") as InventoryMovementType,
+      movement_type: movementType,
       quantity,
       unit_cost: unitCostRaw ? Number(unitCostRaw) : null,
       date: str(formData.get("date")) ?? new Date().toISOString().slice(0, 10),
       notes: str(formData.get("notes")),
+      authorized_by: authorizedBy,
       created_by: userId,
     });
     if (error) throw new Error(error.message);

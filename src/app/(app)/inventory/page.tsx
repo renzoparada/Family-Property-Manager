@@ -7,6 +7,7 @@ import type {
   InventoryCategory,
   InventoryItem,
   InventoryMovement,
+  OrganizationMember,
   Property,
 } from "@/lib/types";
 
@@ -15,8 +16,14 @@ export default async function InventoryPage() {
   if (!session?.activeOrgId) redirect("/login");
 
   const supabase = await createClient();
-  const [{ data: items }, { data: movements }, { data: categories }, { data: properties }, { data: org }] =
-    await Promise.all([
+  const [
+    { data: items },
+    { data: movements },
+    { data: categories },
+    { data: properties },
+    { data: members },
+    { data: org },
+  ] = await Promise.all([
       supabase
         .from("inventory_items")
         .select("*")
@@ -38,6 +45,10 @@ export default async function InventoryPage() {
         .eq("organization_id", session.activeOrgId)
         .eq("is_active", true)
         .order("name"),
+      supabase
+        .from("organization_members")
+        .select("*, profile:profiles(*)")
+        .eq("organization_id", session.activeOrgId),
       supabase.from("organizations").select("*").eq("id", session.activeOrgId).single(),
     ]);
 
@@ -52,6 +63,7 @@ export default async function InventoryPage() {
         movements={(movements ?? []) as InventoryMovement[]}
         categories={(categories ?? []) as InventoryCategory[]}
         properties={(properties ?? []) as Property[]}
+        members={(members ?? []) as unknown as OrganizationMember[]}
         currency={org?.currency ?? "BOB"}
         canWrite={canWrite(session.activeRole)}
       />

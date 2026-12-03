@@ -59,6 +59,7 @@ export function ExpensesClient({
   const [converting, setConverting] = useState<Expense | null>(null);
   const [propertyFilter, setPropertyFilter] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
+  const [typeFilter, setTypeFilter] = useState("");
   const [categoryList, setCategoryList] = useState(categories);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -69,9 +70,19 @@ export function ExpensesClient({
       expenses.filter(
         (e) =>
           (!propertyFilter || e.property_id === propertyFilter) &&
-          (!categoryFilter || e.category_id === categoryFilter)
+          (!categoryFilter || e.category_id === categoryFilter) &&
+          (!typeFilter || e.expense_type === typeFilter)
       ),
-    [expenses, propertyFilter, categoryFilter]
+    [expenses, propertyFilter, categoryFilter, typeFilter]
+  );
+
+  const operativeTotal = useMemo(
+    () => expenses.filter((e) => e.expense_type === "operativo").reduce((s, e) => s + Number(e.amount), 0),
+    [expenses]
+  );
+  const investmentTotal = useMemo(
+    () => expenses.filter((e) => e.expense_type === "inversion").reduce((s, e) => s + Number(e.amount), 0),
+    [expenses]
   );
 
   const total = useMemo(() => filtered.reduce((s, e) => s + Number(e.amount), 0), [filtered]);
@@ -140,8 +151,18 @@ export function ExpensesClient({
             </option>
           ))}
         </select>
-        <span className="ml-auto text-sm text-[var(--color-muted)]">
-          Total: <span className="font-semibold text-[var(--color-expense)]">{formatCurrency(total, currency)}</span>
+        <select className="input !w-auto" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
+          <option value="">Operativo e inversión</option>
+          <option value="operativo">Solo operativo</option>
+          <option value="inversion">Solo inversión</option>
+        </select>
+        <span className="ml-auto text-right text-sm text-[var(--color-muted)]">
+          <span className="block">
+            Total filtrado: <span className="font-semibold text-[var(--color-expense)]">{formatCurrency(total, currency)}</span>
+          </span>
+          <span className="block text-xs">
+            Operativo: {formatCurrency(operativeTotal, currency)} · Inversión: {formatCurrency(investmentTotal, currency)}
+          </span>
         </span>
       </div>
 
@@ -158,6 +179,7 @@ export function ExpensesClient({
                 <th>Propiedad</th>
                 <th>Categoría</th>
                 <th>Descripción</th>
+                <th>Tipo</th>
                 <th>Método</th>
                 <th>Monto</th>
                 <th>Adjuntos</th>
@@ -172,6 +194,17 @@ export function ExpensesClient({
                   <td>{properties.find((p) => p.id === e.property_id)?.name ?? "—"}</td>
                   <td>{categoryName(e.category_id)}</td>
                   <td className="max-w-[220px] truncate">{e.description}</td>
+                  <td>
+                    <span
+                      className={`badge ${
+                        e.expense_type === "inversion"
+                          ? "bg-[var(--color-investment)]/15 text-[var(--color-investment)]"
+                          : "bg-[var(--color-muted)]/15 text-[var(--color-muted)]"
+                      }`}
+                    >
+                      {e.expense_type === "inversion" ? "Inversión" : "Operativo"}
+                    </span>
+                  </td>
                   <td>{PAYMENT_METHOD_LABEL[e.payment_method]}</td>
                   <td className="text-[var(--color-expense)]">{formatCurrency(e.amount, currency)}</td>
                   <td>
@@ -306,6 +339,8 @@ function ExpenseForm({
   const [propertyId, setPropertyId] = useState(expense?.property_id ?? properties[0]?.id ?? "");
   const [categoryId, setCategoryId] = useState(expense?.category_id ?? "");
   const [attachments, setAttachments] = useAttachments("expense", expense?.id);
+  // Capital accounts are resguardadas — Gastos never spends from them.
+  const spendableAccounts = accounts.filter((a) => !a.is_capital);
   const envsForProperty = environments.filter((e) => e.property_id === propertyId);
 
   async function handleNewCategory() {
@@ -418,6 +453,17 @@ function ExpenseForm({
 
         <div className="grid grid-cols-2 gap-3">
           <div>
+            <label className="label">Tipo de gasto</label>
+            <select className="input" name="expense_type" defaultValue={expense?.expense_type ?? "operativo"}>
+              <option value="operativo">Operativo (día a día)</option>
+              <option value="inversion">Inversión / mejora</option>
+            </select>
+            <p className="mt-1 text-xs text-[var(--color-muted)]">
+              &ldquo;Inversión&rdquo; no resta de la utilidad operativa que se reparte — úsalo para herramientas,
+              reparaciones grandes o mejoras, no para el consumo diario.
+            </p>
+          </div>
+          <div>
             <label className="label">Método de pago</label>
             <select className="input" name="payment_method" defaultValue={expense?.payment_method ?? "caja"}>
               {Object.entries(PAYMENT_METHOD_LABEL).map(([value, label]) => (
@@ -427,26 +473,27 @@ function ExpenseForm({
               ))}
             </select>
           </div>
-          <div>
-            <label className="label">Cuenta (afecta saldo)</label>
-            <select
-              className="input"
-              name="account_id"
-              defaultValue={
-                expense?.account_id ?? (accounts.length === 1 ? accounts[0].id : "")
-              }
-            >
-              <option value="">— (no descuenta de ninguna cuenta)</option>
-              {accounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-            <p className="mt-1 text-xs text-[var(--color-muted)]">
-              Si dejas esto en “—”, el gasto no se restará del saldo de Caja y bancos.
-            </p>
-          </div>
+        </div>
+
+        <div>
+          <label className="label">Cuenta (afecta saldo)</label>
+          <select
+            className="input"
+            name="account_id"
+            defaultValue={
+              expense?.account_id ?? (spendableAccounts.length === 1 ? spendableAccounts[0].id : "")
+            }
+          >
+            <option value="">— (no descuenta de ninguna cuenta)</option>
+            {spendableAccounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-[var(--color-muted)]">
+            Si dejas esto en “—”, el gasto no se restará del saldo de Caja y bancos.
+          </p>
         </div>
 
         <div>

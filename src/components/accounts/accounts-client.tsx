@@ -49,8 +49,10 @@ export function AccountsClient({
     });
   }
 
-  const cashAccounts = accounts.filter((a) => a.type === "caja");
-  const bankAccounts = accounts.filter((a) => a.type === "banco");
+  const capitalAccounts = accounts.filter((a) => a.is_capital);
+  const operativeAccounts = accounts.filter((a) => !a.is_capital);
+  const cashAccounts = operativeAccounts.filter((a) => a.type === "caja");
+  const bankAccounts = operativeAccounts.filter((a) => a.type === "banco");
 
   return (
     <div>
@@ -66,6 +68,21 @@ export function AccountsClient({
         <EmptyState title="Aún no registraste cuentas" description="Crea una caja o cuenta bancaria." />
       ) : (
         <div className="space-y-6">
+          {capitalAccounts.length > 0 && (
+            <div>
+              <h3 className="mb-2 text-sm font-semibold text-[var(--color-investment)]">
+                Capital resguardado (no se gasta del día a día)
+              </h3>
+              <AccountGroup
+                title=""
+                accounts={capitalAccounts}
+                balances={balances}
+                currency={currency}
+                onView={setViewing}
+                onMovement={canWrite ? setAddingMovement : undefined}
+              />
+            </div>
+          )}
           <AccountGroup
             title="Caja"
             accounts={cashAccounts}
@@ -122,6 +139,10 @@ export function AccountsClient({
               <label className="label">Saldo inicial</label>
               <input className="input" name="opening_balance" type="number" step="0.01" defaultValue={0} />
             </div>
+            <label className="flex items-center gap-2 text-sm text-[var(--color-ink)]">
+              <input type="checkbox" name="is_capital" />
+              Cuenta de capital (resguardada — no aparece para registrar Gastos/Ingresos)
+            </label>
             <button className="btn-primary w-full" disabled={pending}>
               Guardar
             </button>

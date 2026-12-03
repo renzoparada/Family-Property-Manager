@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireWriteContext, parseAmount, str, safeAction, type ActionResult } from "@/lib/actions/util";
-import type { Expense, PaymentMethod } from "@/lib/types";
+import type { Expense, ExpenseType, PaymentMethod } from "@/lib/types";
 
 export type CreateExpenseResult = ActionResult & { data?: Expense };
 
@@ -73,6 +73,7 @@ export async function createExpense(formData: FormData): Promise<CreateExpenseRe
         paid_to: str(formData.get("paid_to")),
         payment_method: (str(formData.get("payment_method")) ?? "caja") as PaymentMethod,
         account_id: accountId,
+        expense_type: (str(formData.get("expense_type")) ?? "operativo") as ExpenseType,
         notes: str(formData.get("notes")),
         created_by: userId,
       })
@@ -113,6 +114,7 @@ export async function updateExpense(expenseId: string, formData: FormData): Prom
         paid_to: str(formData.get("paid_to")),
         payment_method: (str(formData.get("payment_method")) ?? "caja") as PaymentMethod,
         account_id: accountId,
+        expense_type: (str(formData.get("expense_type")) ?? "operativo") as ExpenseType,
         notes: str(formData.get("notes")),
       })
       .eq("id", expenseId);
