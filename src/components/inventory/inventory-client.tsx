@@ -625,7 +625,7 @@ function ItemForm({
           </div>
           <div>
             <label className="label">Unidad</label>
-            <input className="input" name="unit" defaultValue={item?.unit ?? "unidad"} placeholder="unidad, kg, litro..." />
+            <input className="input" name="unit" defaultValue={item?.unit ?? ""} placeholder="unidad, kg, litro..." />
           </div>
         </div>
 
