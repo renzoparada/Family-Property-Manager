@@ -202,6 +202,7 @@ export interface InventoryMovement {
   authorized_by: string | null;
   account_id: string | null;
   income_id: string | null;
+  expense_id: string | null;
   created_by: string | null;
   created_at: string;
 }

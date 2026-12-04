@@ -508,6 +508,7 @@ function MovementForm({
   const [movementType, setMovementType] = useState<InventoryMovementType>("entrada");
   const isBaja = movementType === "uso_interno" || movementType === "vencimiento";
   const isVenta = movementType === "venta";
+  const isEntrada = movementType === "entrada";
   const spendableAccounts = accounts.filter((a) => !a.is_capital);
 
   return (
@@ -572,6 +573,23 @@ function MovementForm({
             </select>
             <p className="mt-1 text-xs text-[var(--color-muted)]">
               Esta venta también se registra como Ingreso en Operación, acreditado a esta cuenta.
+            </p>
+          </div>
+        )}
+        {isEntrada && (
+          <div>
+            <label className="label">Cuenta de pago (opcional)</label>
+            <select className="input" name="account_id" defaultValue="">
+              <option value="">— (solo ajustar stock, sin registrar gasto)</option>
+              {spendableAccounts.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-[var(--color-muted)]">
+              Si eliges una cuenta, esta compra también se registra como Gasto en Operación (con el costo
+              unitario de arriba), descontado de esa cuenta.
             </p>
           </div>
         )}
