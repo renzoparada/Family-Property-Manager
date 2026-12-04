@@ -29,6 +29,12 @@ const MOVEMENT_LABEL: Record<InventoryMovementType, string> = {
   vencimiento: "Vencimiento",
 };
 
+// "unidad" es el valor por defecto cuando no se especifica una unidad real
+// (kg, litro, caja...) — no vale la pena mostrarlo junto a cada cantidad.
+function formatQty(qty: number, unit: string) {
+  return unit.trim().toLowerCase() === "unidad" ? `${qty}` : `${qty} ${unit}`;
+}
+
 function signedQty(m: InventoryMovement) {
   return m.movement_type === "entrada" ? Number(m.quantity) : -Number(m.quantity);
 }
@@ -210,9 +216,7 @@ export function InventoryClient({
                 {topRotating.map((r) => (
                   <tr key={r.item.id}>
                     <td>{r.item.name}</td>
-                    <td className="text-right">
-                      {r.qty} {r.item.unit}
-                    </td>
+                    <td className="text-right">{formatQty(r.qty, r.item.unit)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -226,9 +230,7 @@ export function InventoryClient({
               {leastRotating.map((r) => (
                 <tr key={r.item.id}>
                   <td>{r.item.name}</td>
-                  <td className="text-right">
-                    {r.qty} {r.item.unit}
-                  </td>
+                  <td className="text-right">{formatQty(r.qty, r.item.unit)}</td>
                 </tr>
               ))}
             </tbody>
@@ -314,7 +316,7 @@ export function InventoryClient({
                     <td>{categoryName(i.category_id)}</td>
                     <td>{propertyName(i.property_id)}</td>
                     <td className={low ? "font-medium text-[var(--color-danger)]" : ""}>
-                      {stock} {i.unit}
+                      {formatQty(stock, i.unit)}
                     </td>
                     <td>{i.cost_price != null ? formatCurrency(i.cost_price, currency) : "—"}</td>
                     <td>
@@ -384,9 +386,7 @@ export function InventoryClient({
           <div className="mb-3 flex items-center justify-between text-sm">
             <span>
               Stock actual:{" "}
-              <span className="font-semibold">
-                {stockByItem.get(viewing.id) ?? 0} {viewing.unit}
-              </span>
+              <span className="font-semibold">{formatQty(stockByItem.get(viewing.id) ?? 0, viewing.unit)}</span>
             </span>
             {canWrite && (
               <button className="btn-secondary text-xs" onClick={() => setAddingMovement(viewing)}>
@@ -430,7 +430,7 @@ export function InventoryClient({
                       </td>
                       <td>
                         {m.movement_type === "entrada" ? "+" : "-"}
-                        {m.quantity} {viewing.unit}
+                        {formatQty(m.quantity, viewing.unit)}
                       </td>
                       <td>{m.unit_cost != null ? formatCurrency(m.unit_cost, currency) : "—"}</td>
                       <td>
@@ -530,7 +530,9 @@ function MovementForm({
             <input className="input" name="date" type="date" defaultValue={new Date().toISOString().slice(0, 10)} />
           </div>
           <div>
-            <label className="label">Cantidad ({item.unit})</label>
+            <label className="label">
+              Cantidad{item.unit.trim().toLowerCase() !== "unidad" ? ` (${item.unit})` : ""}
+            </label>
             <input className="input" name="quantity" type="number" step="0.01" required />
           </div>
         </div>
