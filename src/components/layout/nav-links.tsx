@@ -8,12 +8,12 @@ import { canAccessPath } from "@/lib/permissions";
 const NAV_ITEMS: { href: string; label: string; socioOnly?: boolean }[] = [
   { href: "/dashboard", label: "Panel" },
   { href: "/tasks", label: "Tareas" },
+  { href: "/needs", label: "Necesidades" },
   { href: "/properties", label: "Propiedades" },
   { href: "/reservations", label: "Reservas" },
   { href: "/operacion", label: "Operación" },
   { href: "/inventory", label: "Inventario Restaurante" },
   { href: "/inversion", label: "Inversión" },
-  { href: "/needs", label: "Necesidades" },
   { href: "/assets", label: "Activos fijos" },
   { href: "/loans", label: "Préstamos" },
   { href: "/accounts", label: "Caja y bancos" },
