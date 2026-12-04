@@ -117,6 +117,12 @@ export function InventoryClient({
     return properties.find((p) => p.id === id)?.name ?? "—";
   }
 
+  function memberName(userId: string | null) {
+    if (!userId) return "—";
+    const m = members.find((mem) => mem.user_id === userId);
+    return m?.profile?.full_name ?? m?.profile?.email ?? "—";
+  }
+
   const filtered = useMemo(
     () =>
       items.filter(
@@ -402,6 +408,7 @@ export function InventoryClient({
                   <th>Tipo</th>
                   <th>Cantidad</th>
                   <th>Costo unit.</th>
+                  <th>Registró</th>
                   <th>Autorizó</th>
                   <th>Notas</th>
                   {canWrite && <th></th>}
@@ -433,13 +440,8 @@ export function InventoryClient({
                         {formatQty(m.quantity, viewing.unit)}
                       </td>
                       <td>{m.unit_cost != null ? formatCurrency(m.unit_cost, currency) : "—"}</td>
-                      <td>
-                        {m.authorized_by
-                          ? members.find((mem) => mem.user_id === m.authorized_by)?.profile?.full_name ??
-                            members.find((mem) => mem.user_id === m.authorized_by)?.profile?.email ??
-                            "—"
-                          : "—"}
-                      </td>
+                      <td>{memberName(m.created_by)}</td>
+                      <td>{memberName(m.authorized_by)}</td>
                       <td className="max-w-[160px] truncate">{m.notes}</td>
                       {canWrite && (
                         <td>
@@ -455,7 +457,7 @@ export function InventoryClient({
                   ))}
                 {movements.filter((m) => m.item_id === viewing.id).length === 0 && (
                   <tr>
-                    <td colSpan={canWrite ? 7 : 6} className="text-center text-[var(--color-muted)]">
+                    <td colSpan={canWrite ? 8 : 7} className="text-center text-[var(--color-muted)]">
                       Sin movimientos aún.
                     </td>
                   </tr>
