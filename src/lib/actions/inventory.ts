@@ -142,21 +142,72 @@ export async function createInventoryMovement(itemId: string, formData: FormData
     if ((movementType === "uso_interno" || movementType === "vencimiento") && !authorizedBy) {
       throw new Error("Toda baja (uso interno o vencimiento) debe indicar quién la autoriza.");
     }
+    const date = str(formData.get("date")) ?? new Date().toISOString().slice(0, 10);
+    const unitCost = unitCostRaw ? Number(unitCostRaw) : null;
+    const accountId = str(formData.get("account_id"));
+
+    // Una Venta no solo descuenta stock — también genera el Ingreso (y su
+    // transacción) en Operación, para no tener que cargarlo dos veces.
+    let incomeId: string | null = null;
+    if (movementType === "venta") {
+      if (!accountId) throw new Error("Selecciona la cuenta donde entra el dinero de la venta.");
+      if (!unitCost || unitCost <= 0) throw new Error("Ingresa el precio de venta unitario.");
+      const propertyId = str(formData.get("property_id"));
+      if (!propertyId) throw new Error("No se encontró la propiedad del producto.");
+      const amount = quantity * unitCost;
+      const itemName = str(formData.get("item_name")) ?? "producto";
+
+      const { data: income, error: incomeError } = await supabase
+        .from("incomes")
+        .insert({
+          organization_id: orgId,
+          property_id: propertyId,
+          date,
+          amount,
+          description: `Venta: ${itemName} x${quantity}`,
+          received_by: userId,
+          account_id: accountId,
+          created_by: userId,
+        })
+        .select()
+        .single();
+      if (incomeError) throw new Error(incomeError.message);
+      incomeId = income.id;
+
+      const { error: txError } = await supabase.from("transactions").insert({
+        organization_id: orgId,
+        account_id: accountId,
+        date,
+        amount,
+        description: income.description,
+        source_type: "income",
+        source_id: income.id,
+        created_by: userId,
+      });
+      if (txError) throw new Error(txError.message);
+    }
 
     const { error } = await supabase.from("inventory_movements").insert({
       organization_id: orgId,
       item_id: itemId,
       movement_type: movementType,
       quantity,
-      unit_cost: unitCostRaw ? Number(unitCostRaw) : null,
-      date: str(formData.get("date")) ?? new Date().toISOString().slice(0, 10),
+      unit_cost: unitCost,
+      date,
       notes: str(formData.get("notes")),
       authorized_by: authorizedBy,
+      account_id: movementType === "venta" ? accountId : null,
+      income_id: incomeId,
       created_by: userId,
     });
     if (error) throw new Error(error.message);
 
     revalidatePath("/inventory");
+    if (incomeId) {
+      revalidatePath("/operacion");
+      revalidatePath("/dashboard");
+      revalidatePath("/accounts");
+    }
     return { error: null };
   });
 }
@@ -164,9 +215,26 @@ export async function createInventoryMovement(itemId: string, formData: FormData
 export async function deleteInventoryMovement(movementId: string): Promise<ActionResult> {
   return safeAction(async () => {
     const { supabase } = await requireWriteContext();
+
+    const { data: movement } = await supabase
+      .from("inventory_movements")
+      .select("income_id")
+      .eq("id", movementId)
+      .single();
+
+    if (movement?.income_id) {
+      await supabase.from("transactions").delete().eq("source_type", "income").eq("source_id", movement.income_id);
+      await supabase.from("incomes").delete().eq("id", movement.income_id);
+    }
+
     const { error } = await supabase.from("inventory_movements").delete().eq("id", movementId);
     if (error) throw new Error(error.message);
     revalidatePath("/inventory");
+    if (movement?.income_id) {
+      revalidatePath("/operacion");
+      revalidatePath("/dashboard");
+      revalidatePath("/accounts");
+    }
     return { error: null };
   });
 }

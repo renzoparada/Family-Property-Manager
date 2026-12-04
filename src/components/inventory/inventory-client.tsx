@@ -14,6 +14,7 @@ import {
   deleteInventoryMovement,
 } from "@/lib/actions/inventory";
 import type {
+  Account,
   InventoryCategory,
   InventoryItem,
   InventoryMovement,
@@ -51,6 +52,7 @@ export function InventoryClient({
   categories,
   properties,
   members,
+  accounts,
   currency,
   canWrite,
 }: {
@@ -59,6 +61,7 @@ export function InventoryClient({
   categories: InventoryCategory[];
   properties: Property[];
   members: OrganizationMember[];
+  accounts: Account[];
   currency: string;
   canWrite: boolean;
 }) {
@@ -472,6 +475,7 @@ export function InventoryClient({
         <MovementForm
           item={addingMovement}
           members={members}
+          accounts={accounts}
           pending={pending}
           onClose={() => setAddingMovement(null)}
           onSubmit={(fd) =>
@@ -489,18 +493,22 @@ export function InventoryClient({
 function MovementForm({
   item,
   members,
+  accounts,
   pending,
   onClose,
   onSubmit,
 }: {
   item: InventoryItem;
   members: OrganizationMember[];
+  accounts: Account[];
   pending: boolean;
   onClose: () => void;
   onSubmit: (fd: FormData) => void;
 }) {
   const [movementType, setMovementType] = useState<InventoryMovementType>("entrada");
   const isBaja = movementType === "uso_interno" || movementType === "vencimiento";
+  const isVenta = movementType === "venta";
+  const spendableAccounts = accounts.filter((a) => !a.is_capital);
 
   return (
     <Modal title={`Nuevo movimiento — ${item.name}`} onClose={onClose}>
@@ -511,6 +519,8 @@ function MovementForm({
           onSubmit(new FormData(e.currentTarget));
         }}
       >
+        <input type="hidden" name="property_id" value={item.property_id} />
+        <input type="hidden" name="item_name" value={item.name} />
         <div>
           <label className="label">Tipo</label>
           <select
@@ -539,9 +549,32 @@ function MovementForm({
           </div>
         </div>
         <div>
-          <label className="label">Costo unitario (opcional, solo entradas)</label>
-          <input className="input" name="unit_cost" type="number" step="0.01" defaultValue={item.cost_price ?? ""} />
+          <label className="label">{isVenta ? "Precio de venta unitario" : "Costo unitario (opcional, solo entradas)"}</label>
+          <input
+            className="input"
+            name="unit_cost"
+            type="number"
+            step="0.01"
+            required={isVenta}
+            defaultValue={isVenta ? item.sale_price ?? "" : item.cost_price ?? ""}
+          />
         </div>
+        {isVenta && (
+          <div>
+            <label className="label">Cuenta donde entra el dinero</label>
+            <select className="input" name="account_id" required={isVenta} defaultValue="">
+              <option value="">Selecciona una cuenta</option>
+              {spendableAccounts.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-[var(--color-muted)]">
+              Esta venta también se registra como Ingreso en Operación, acreditado a esta cuenta.
+            </p>
+          </div>
+        )}
         {isBaja && (
           <div>
             <label className="label">Autorizado por</label>
