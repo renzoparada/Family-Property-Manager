@@ -27,21 +27,44 @@ export async function createInventoryItem(formData: FormData): Promise<ActionRes
     const costRaw = str(formData.get("cost_price"));
     const saleRaw = str(formData.get("sale_price"));
     const minStockRaw = str(formData.get("min_stock"));
+    const purchasedAt = str(formData.get("purchased_at")) ?? new Date().toISOString().slice(0, 10);
+    const initialQty = Math.abs(parseAmount(formData.get("initial_qty")));
 
-    const { error } = await supabase.from("inventory_items").insert({
-      organization_id: orgId,
-      property_id: propertyId,
-      category_id: str(formData.get("category_id")),
-      name,
-      unit: str(formData.get("unit")) ?? "unidad",
-      cost_price: costRaw ? Number(costRaw) : null,
-      sale_price: saleRaw ? Number(saleRaw) : null,
-      min_stock: minStockRaw ? Number(minStockRaw) : null,
-      notes: str(formData.get("notes")),
-      purchased_at: str(formData.get("purchased_at")) ?? new Date().toISOString().slice(0, 10),
-      created_by: userId,
-    });
+    const { data, error } = await supabase
+      .from("inventory_items")
+      .insert({
+        organization_id: orgId,
+        property_id: propertyId,
+        category_id: str(formData.get("category_id")),
+        name,
+        unit: str(formData.get("unit")) ?? "unidad",
+        cost_price: costRaw ? Number(costRaw) : null,
+        sale_price: saleRaw ? Number(saleRaw) : null,
+        min_stock: minStockRaw ? Number(minStockRaw) : null,
+        notes: str(formData.get("notes")),
+        purchased_at: purchasedAt,
+        created_by: userId,
+      })
+      .select()
+      .single();
     if (error) throw new Error(error.message);
+
+    // Carga el stock inicial (ej. las 6 botellas que recién compraste) en
+    // la misma operación, para no tener que crear el producto y luego ir
+    // a registrar una "entrada" aparte.
+    if (initialQty > 0) {
+      const { error: movementError } = await supabase.from("inventory_movements").insert({
+        organization_id: orgId,
+        item_id: data.id,
+        movement_type: "entrada",
+        quantity: initialQty,
+        unit_cost: costRaw ? Number(costRaw) : null,
+        date: purchasedAt,
+        notes: "Stock inicial",
+        created_by: userId,
+      });
+      if (movementError) throw new Error(movementError.message);
+    }
 
     revalidatePath("/inventory");
     return { error: null };

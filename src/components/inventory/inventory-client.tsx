@@ -673,6 +673,17 @@ function ItemForm({
           </div>
         </div>
 
+        {!item && (
+          <div>
+            <label className="label">Cantidad inicial (opcional)</label>
+            <input className="input" name="initial_qty" type="number" step="0.01" placeholder="Ej. 6" />
+            <p className="mt-1 text-xs text-[var(--color-muted)]">
+              Si ya compraste varias unidades, ponlas aquí y se registran de una — no hace falta crear el
+              producto y luego ir a Movimientos a cargar la entrada por separado.
+            </p>
+          </div>
+        )}
+
         <div>
           <label className="label">Notas</label>
           <textarea className="input" name="notes" rows={2} defaultValue={item?.notes ?? ""} />
