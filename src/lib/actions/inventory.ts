@@ -38,6 +38,7 @@ export async function createInventoryItem(formData: FormData): Promise<ActionRes
       sale_price: saleRaw ? Number(saleRaw) : null,
       min_stock: minStockRaw ? Number(minStockRaw) : null,
       notes: str(formData.get("notes")),
+      purchased_at: str(formData.get("purchased_at")) ?? new Date().toISOString().slice(0, 10),
       created_by: userId,
     });
     if (error) throw new Error(error.message);
@@ -70,6 +71,7 @@ export async function updateInventoryItem(itemId: string, formData: FormData): P
         sale_price: saleRaw ? Number(saleRaw) : null,
         min_stock: minStockRaw ? Number(minStockRaw) : null,
         notes: str(formData.get("notes")),
+        purchased_at: str(formData.get("purchased_at")) ?? new Date().toISOString().slice(0, 10),
       })
       .eq("id", itemId);
     if (error) throw new Error(error.message);

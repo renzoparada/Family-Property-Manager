@@ -299,7 +299,7 @@ export function InventoryClient({
                 <th>Stock</th>
                 <th>Costo</th>
                 <th>Estado</th>
-                <th>Fecha alta</th>
+                <th>Fecha de compra</th>
                 <th>Fecha baja</th>
                 <th></th>
               </tr>
@@ -322,7 +322,7 @@ export function InventoryClient({
                         {i.is_active ? "Activo" : "Dado de baja"}
                       </span>
                     </td>
-                    <td>{formatDate(i.created_at)}</td>
+                    <td>{formatDate(i.purchased_at)}</td>
                     <td>{i.discontinued_at ? formatDate(i.discontinued_at) : "—"}</td>
                     <td className="whitespace-nowrap">
                       <button className="btn-ghost !px-2 text-xs" onClick={() => setViewing(i)}>
@@ -646,11 +646,23 @@ function ItemForm({
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="label">Fecha de compra</label>
+            <input
+              className="input"
+              name="purchased_at"
+              type="date"
+              defaultValue={item?.purchased_at ?? new Date().toISOString().slice(0, 10)}
+            />
+          </div>
           <div>
             <label className="label">Costo</label>
             <input className="input" name="cost_price" type="number" step="0.01" defaultValue={item?.cost_price ?? ""} />
           </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="label">Precio venta (opcional)</label>
             <input className="input" name="sale_price" type="number" step="0.01" defaultValue={item?.sale_price ?? ""} />

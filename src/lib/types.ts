@@ -183,6 +183,7 @@ export interface InventoryItem {
   min_stock: number | null;
   notes: string | null;
   is_active: boolean;
+  purchased_at: string;
   discontinued_at: string | null;
   created_by: string | null;
   created_at: string;
