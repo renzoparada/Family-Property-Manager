@@ -147,28 +147,47 @@ export function IncomeClient({
             </option>
           ))}
         </select>
-        <input className="input !w-auto" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-        <input className="input !w-auto" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-        <button
-          type="button"
-          className="btn-secondary text-xs"
-          onClick={() => {
-            setFrom(todayISO());
-            setTo(todayISO());
-          }}
-        >
-          Hoy
-        </button>
-        <button
-          type="button"
-          className="btn-secondary text-xs"
-          onClick={() => {
-            setFrom(startOfMonthISO());
-            setTo(endOfMonthISO());
-          }}
-        >
-          Este mes
-        </button>
+        <div className="flex items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1.5">
+          <label className="flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
+            Desde
+            <input
+              className="rounded border-none bg-transparent p-0 text-sm text-[var(--color-ink)] outline-none"
+              type="date"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+            />
+          </label>
+          <span className="text-[var(--color-muted)]">—</span>
+          <label className="flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
+            Hasta
+            <input
+              className="rounded border-none bg-transparent p-0 text-sm text-[var(--color-ink)] outline-none"
+              type="date"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            className="btn-secondary text-xs"
+            onClick={() => {
+              setFrom(todayISO());
+              setTo(todayISO());
+            }}
+          >
+            Hoy
+          </button>
+          <button
+            type="button"
+            className="btn-secondary text-xs"
+            onClick={() => {
+              setFrom(startOfMonthISO());
+              setTo(endOfMonthISO());
+            }}
+          >
+            Este mes
+          </button>
+        </div>
         <span className="ml-auto text-sm text-[var(--color-muted)]">
           Total: <span className="font-semibold text-[var(--color-income)]">{formatCurrency(total, currency)}</span>
         </span>
