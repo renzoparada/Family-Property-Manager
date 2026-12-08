@@ -31,13 +31,19 @@ export default async function InversionPage() {
     { data: expenseAttachments },
     { data: assetLinks },
   ] = await Promise.all([
-    supabase.from("investments").select("*").eq("organization_id", orgId).order("date", { ascending: false }),
+    supabase
+      .from("investments")
+      .select("*")
+      .eq("organization_id", orgId)
+      .order("date", { ascending: false })
+      .order("created_at", { ascending: true }),
     supabase
       .from("expenses")
       .select("*")
       .eq("organization_id", orgId)
       .eq("expense_type", "inversion")
-      .order("date", { ascending: false }),
+      .order("date", { ascending: false })
+      .order("created_at", { ascending: true }),
     supabase.from("properties").select("*").eq("organization_id", orgId).order("name"),
     supabase
       .from("environments")

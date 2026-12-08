@@ -34,13 +34,19 @@ export default async function OperacionPage() {
     { data: expenseAttachments },
     { data: assetLinks },
   ] = await Promise.all([
-    supabase.from("incomes").select("*").eq("organization_id", orgId).order("date", { ascending: false }),
+    supabase
+      .from("incomes")
+      .select("*")
+      .eq("organization_id", orgId)
+      .order("date", { ascending: false })
+      .order("created_at", { ascending: true }),
     supabase
       .from("expenses")
       .select("*")
       .eq("organization_id", orgId)
       .eq("expense_type", "operativo")
-      .order("date", { ascending: false }),
+      .order("date", { ascending: false })
+      .order("created_at", { ascending: true }),
     supabase.from("properties").select("*").eq("organization_id", orgId).eq("is_active", true).order("name"),
     supabase
       .from("environments")
