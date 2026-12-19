@@ -7,7 +7,7 @@ const ROLE_PATHS: Record<MemberRole, string[] | "all"> = {
   socio: "all",
   contador: "all",
   invitado: "all",
-  admin: ["/dashboard", "/tasks", "/reservations", "/inventory", "/needs", "/reports"],
+  admin: ["/dashboard", "/tasks", "/reservations", "/operacion", "/inventory", "/needs", "/reports"],
   supervisor: ["/tasks", "/reservations", "/needs"],
 };
 
